@@ -105,8 +105,47 @@ transitions:
 init: RLKinovaBallBalancingMcController_Initial
 # init: RLKinovaBallBalancingMcController_RLWithoutQP
 
-policy_path: ["@RL_POLICY_INSTALL_DIR@/new_racquet_calib.onnx"] # Path to the RL policy file(s)
-default_policy_index: 0 # Index of the default policy to use
+# Path to the RL policy file(s). Policies 0-15 were run with mc_kortex `torque_control: mode: custom`
+# (its friction compensation); 16-20 were trained for `mode: feedforward` (etc/mc_kortex.yaml).
+policy_path:
+  [
+    "@RL_POLICY_INSTALL_DIR@/new_racquet_calib_retrained_iter3800.onnx", # 0
+    "@RL_POLICY_INSTALL_DIR@/corrected_contact_2026-09-30_iter5600.onnx", # 1
+    "@RL_POLICY_INSTALL_DIR@/corrected_contact_2026-09-30_iter7385.onnx", # 2
+    "@RL_POLICY_INSTALL_DIR@/new_racquet_calib.onnx", # 3
+    "@RL_POLICY_INSTALL_DIR@/real_drive_2026-10-27_iter5039.onnx", # 4
+    "@RL_POLICY_INSTALL_DIR@/real_drive_2026-10-27_iter1400.onnx", # 5
+    "@RL_POLICY_INSTALL_DIR@/nullspace_free_2026-10-28_iter7000.onnx", # 6
+    "@RL_POLICY_INSTALL_DIR@/compliant_2026-10-29_iter7400.onnx", # 7
+    "@RL_POLICY_INSTALL_DIR@/compliant_2026-10-29_iter8600.onnx", # 8
+    "@RL_POLICY_INSTALL_DIR@/compliant_wrist_2026-11-02_iter7000.onnx", # 9
+    "@RL_POLICY_INSTALL_DIR@/compliant_wrist_2026-11-02_iter6400.onnx", # 10
+    "@RL_POLICY_INSTALL_DIR@/compliant_wrist_2026-11-02_iter12000.onnx", # 11
+    "@RL_POLICY_INSTALL_DIR@/compliant_wrist_2026-11-02_iter14999.onnx", # 12
+    "@RL_POLICY_INSTALL_DIR@/compliant_yaw_2026-11-16_iter8800.onnx", # 13
+    "@RL_POLICY_INSTALL_DIR@/compliant_yaw_j4_2026-11-17_iter9170.onnx", # 14
+    "@RL_POLICY_INSTALL_DIR@/compliant_yaw_ball_2026-12-04_iter11187.onnx", # 15
+    "@RL_POLICY_INSTALL_DIR@/feedforward_2026-12-06_iter12800.onnx", # 16
+    "@RL_POLICY_INSTALL_DIR@/feedforward_2026-12-06_iter13236.onnx", # 17
+    "@RL_POLICY_INSTALL_DIR@/feedforward_empty_2026-12-07_iter14200.onnx", # 18
+    "@RL_POLICY_INSTALL_DIR@/feedforward_stiction_2026-12-07_iter15400.onnx", # 19
+    "@RL_POLICY_INSTALL_DIR@/feedforward_ftlat_2026-12-07_iter17899.onnx", # 20
+  ]
+# feedforward_stiction 15400: ran 7 min on the real arm in feedforward mode (2026-12-07), ball on
+# the plate 85 % of the time. 17899 (20) behaves the same on the arm.
+default_policy_index: 19
+
+# Ball respawn in simulation. The built-in defaults are plate-frame values, but control_frame is
+# racquet_frame, which already sits at the head centre.
+ball_spawn:
+  head_centre: [0.0, 0.0, 0.0]
+  head_semi_axes: [0.0615, 0.1025, 0.0025]
+
+# WrenchTaskNS null space: the posture task tracks the policy's joint target with these gains
+# (stiffness 0 = free null space, which drifts; 10 kept the ball under 20-40 N elbow pushes in sim).
+wrench_ns_posture_stiffness: 10.0
+wrench_ns_posture_damping: 6.3
+wrench_lambda_damping: 0.0
 
 # Body the WrenchTask acts on and the end-effector observations are read from. Must be the frame the
 # policy was trained in: the run this policy comes from lists `body_names: (racquet_frame,)` on every
