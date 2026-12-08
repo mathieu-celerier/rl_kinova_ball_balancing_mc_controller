@@ -40,3 +40,8 @@ configure_file(etc/RLKinovaBallBalancingMcController.in.yaml
                "${CMAKE_CURRENT_BINARY_DIR}/etc/RLKinovaBallBalancingMcController.yaml")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/etc/RLKinovaBallBalancingMcController.yaml"
         DESTINATION "${MC_CONTROLLER_RUNTIME_INSTALL_PREFIX}/etc")
+
+# mc_rtc reads a controller's plugin overrides only from
+# etc/<Controller>/plugins/<Plugin>.yaml under the controller's install prefix.
+install(FILES "etc/RLKinovaBallBalancingMcController/plugins/RosForceSensor.yaml"
+        DESTINATION "${MC_CONTROLLER_RUNTIME_INSTALL_PREFIX}/etc/RLKinovaBallBalancingMcController/plugins")

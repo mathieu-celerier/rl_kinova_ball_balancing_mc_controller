@@ -1,0 +1,15 @@
+# Per-controller override for the RosForceSensor plugin, read by mc_rtc's
+# load_controller_plugin_configs() from etc/RLKinovaBallBalancingMcController/plugins/RosForceSensor.yaml
+# under the controller's install prefix. A top-level `RosForceSensor:` key in the controller
+# config is never read for plugin init.
+#
+# mc-ros-force-sensor is pinned to topic/new-implementation (see mc-rtc-safe-rl-qp's
+# pkgs/mc-ros-force-sensor.nix), whose defaults predate the new Bota driver, so both are restored
+# here:
+#
+#   reference_frame  - the branch defaults to FT_sensor_force, which is not a body on
+#                      kinova_bota_plate (mc_kinova declares EEForceSensor on FT_sensor_wrench);
+#                      bodyPosW() would throw the moment the topic publishes.
+#   ros_topic_sensor - this setup's Bota driver publishes /bota_ft_sensor/wrench.
+reference_frame: FT_sensor_wrench
+ros_topic_sensor: /bota_ft_sensor/wrench

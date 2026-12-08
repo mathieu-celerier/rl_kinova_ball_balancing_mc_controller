@@ -97,6 +97,11 @@ PYEOF
     # as a critical/fatal error, same as a missing plugin or controller.
     observers = [ "mc-external-forces-observer" ];
 
+    # Also not optional: the controller config's `Plugins: [RosForceSensor]` is loaded
+    # unconditionally, and a missing plugin is fatal too. On the real arm it is what puts the Bota
+    # wrench into EEForceSensor; under mc_mujoco it stays silent (no publisher on its topic).
+    plugins = [ "mc-ros-force-sensor" ];
+
     # Picked up by mc-rtc-nix's mkControllerSuperbuild: with-suggested defaults to true, so
     # these get added to the generated superbuild shell automatically. mc-mujoco simulates the
     # ball-balancing task, and mc-kinova's passthru.mujocoRobots feeds it the matching robot

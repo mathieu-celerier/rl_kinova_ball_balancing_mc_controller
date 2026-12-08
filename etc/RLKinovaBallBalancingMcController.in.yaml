@@ -26,6 +26,11 @@ collisions:
   - type: collision
     useMinimal: true
 
+# RosForceSensor feeds the Bota F/T wrench from ROS into EEForceSensor on the real arm. It only
+# writes once a message arrives on its topic, so under mc_mujoco (no publisher) the simulator's
+# reading is left alone. Its settings live in etc/RLKinovaBallBalancingMcController/plugins/.
+Plugins: [RosForceSensor]
+
 ObserverPipelines:
   - name: Pipeline
     gui: true
@@ -134,13 +139,18 @@ policies:
     # true goes through the QP instead, which also balances but measurably worse: the QP adds a
     # CompliantPostureTask and the ExternalForcesObserver feedback (is_active: true), neither of
     # which the policy ever saw, so the torque reaching the robot is not quite the one its actions
-    # were learned for. Bypassing is the closer match, hence the default.
+    # were learned for. Bypassing is the closer match.
+    #
+    # The default is still true, for the real arm: the flag is read in every state, not just the
+    # RL ones, so false would also send the raw policy torque from Initial, with none of the QP's
+    # joint, velocity, torque or collision limits. The RLWithoutQP state sets it to false on
+    # entry when the bypass is wanted.
     #
     # Not to be confused with the failure that was originally blamed on the QP. Before the F/T
     # sign fix (see the wrench handling in initializeRLObservation), the racquet collapsed with
     # the QP on and appeared to recover when it was bypassed; that was the inverted ball force
     # driving the policy, not the QP, and both paths balance now that the sign is right.
-    use_QP: false
+    use_QP: true
     policy_step_size: 0.01 # Policy step size in seconds
     physics_step_size: 0.001 # Physics step size in seconds
     pd_gains_ratio: 1.0

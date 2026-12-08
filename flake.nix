@@ -61,6 +61,23 @@
                 # controller 5x slower than the gains/timings above were tuned for.
                 configurations.RLKinovaBallBalancingMcController.timeStep = 0.001;
 
+                # The real arm. mc_kortex from the store rather than whatever is on PATH (a
+                # workspace build is linked against a different mc_rtc), and the Kortex block
+                # appended to MC_RTC_CONTROLLER_CONFIG: the user configuration is not loaded
+                # (see above), so ~/.config/mc_rtc/mc_rtc.yaml cannot supply it. Both shells
+                # need it - the devel one reads `devel.extraConfigFiles`, not `runtime.*`.
+                configurations.RLKinovaBallBalancingMcController.runtime = {
+                  apps = [ pkgs.mc-kortex ];
+                  extraConfigFiles = [ "${./etc/mc_kortex.yaml}" ];
+                };
+                configurations.RLKinovaBallBalancingMcController.devel.extraConfigFiles = [
+                  "${./etc/mc_kortex.yaml}"
+                ];
+
+                # ros2topic: the shell's ros2cli has no `topic` verb on its own, and
+                # `ros2 topic hz/echo /bota_ft_sensor/wrench` is the check for the F/T channel.
+                extraBuildInputs = [ pkgs.rosPackages.jazzy.ros2topic ];
+
                 configurations.RLKinovaBallBalancingMcController.devel.apps = [
                   # This derivation is never built: `inputsFrom` only reads its dependency
                   # lists to assemble the shell. So the two adjustments below cost nothing and
