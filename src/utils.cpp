@@ -13,7 +13,8 @@ void utils::start_rl_state(mc_control::fsm::Controller & ctl_, std::string state
 
   syncTime_ = ctl.policyStepSize;
 
-  ctl.initializeRLObservation();
+  ctl.resetRLEpisode();
+  ctl.rlStateActive = true;
 
   // Entering an RL state means starting a balancing attempt: put a ball back on the plate, wherever
   // the previous one ended up. No-op outside mc_mujoco.
@@ -68,6 +69,7 @@ void utils::run_rl_state(mc_control::fsm::Controller & ctl_)
 
 void utils::teardown_rl_state(mc_control::fsm::Controller & ctl_)
 {
+  static_cast<RLKinovaBallBalancingMcController &>(ctl_).rlStateActive = false;
   ctl_.gui()->removeCategory({"RLKinovaBallBalancingMcController", state_name_});
 }
 
@@ -82,7 +84,8 @@ Eigen::VectorXd utils::getCurrentObservation(mc_control::fsm::Controller & ctl_)
     offset += v.size();
   };
 
-  switch (ctl.currentPolicyIndex) {
+  // The layout belongs to the "policies" entry, not the file: policies sharing an entry share it.
+  switch (ctl.policyConfigIndex()) {
     case 0:
     {
       for (int i = ctl.HISTORY_SIZE - 1; i > 0; --i) {
@@ -109,7 +112,7 @@ Eigen::VectorXd utils::getCurrentObservation(mc_control::fsm::Controller & ctl_)
     }
     default:
     {
-      mc_rtc::log::error("Unknown policy index: {}", ctl.currentPolicyIndex);
+      mc_rtc::log::error("No observation layout for policies entry {}", ctl.policyConfigIndex());
       break;
     }
   }

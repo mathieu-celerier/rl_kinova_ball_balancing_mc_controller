@@ -17,7 +17,8 @@ void RLKinovaBallBalancingMcController_Initial::start(mc_control::fsm::Controlle
 bool RLKinovaBallBalancingMcController_Initial::run(mc_control::fsm::Controller & ctl_)
 {
   auto & ctl = static_cast<RLKinovaBallBalancingMcController &>(ctl_);
-  ctl.utilsClass.run_rl_state(ctl);
+  // No policy here: its output is not applied in this state, so running it only lets its action
+  // wind up through the observation (see resetRLEpisode).
   ctl.torqueJointTask->setPosTarget(ctl.q_zero);
   return false;
 }
