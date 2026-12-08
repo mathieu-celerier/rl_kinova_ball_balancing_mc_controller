@@ -10,98 +10,9 @@
 
 #include <mc_rtc/gui/Transform.h>
 #include <mc_tvm/Robot.h>
-#include <mc_tvm/TorqueFunction.h>
-#include <mc_tvm/WrenchFunction.h>
 
 #include <algorithm>
 
-namespace
-{
-
-// mc_tvm::TorqueFunction has the same defect as WrenchFunction below: it adds the joint acceleration
-// as a variable and never writes that Jacobian block. Found 2026-12-07: in mc_mujoco the block held an
-// identity with a zero first entry, so the QP solved tau + qdd = tau_d and sent tau_d - qdd on joints
-// 2-7 (exact, logged eval ~0). An acceleration feedback the policy never saw, which made the arm sway
-// at ~1 Hz on the QP but not in bypass. The task object is reached through TorqueTask's private pt_
-// (a details::TVMTorqueTask, single inheritance from TrajectoryTaskGeneric) and its protected errorT.
-template<typename Tag, typename Tag::type M>
-struct PrivateMember
-{
-  friend typename Tag::type get(Tag) { return M; }
-};
-struct TorqueTaskImpl
-{
-  using type = mc_rtc::void_ptr mc_tasks::TorqueTask::*;
-  friend type get(TorqueTaskImpl);
-};
-template struct PrivateMember<TorqueTaskImpl, &mc_tasks::TorqueTask::pt_>;
-
-struct TrajectoryTaskErrorAccess : public mc_tasks::TrajectoryTaskGeneric
-{
-  static mc_rtc::void_ptr & error(mc_tasks::TrajectoryTaskGeneric & t)
-  {
-    return t.*(&TrajectoryTaskErrorAccess::errorT);
-  }
-};
-
-// The block itself, with its TVM matrix properties (TVM picks specialised paths from them, so zeroing the
-// values alone leaves a block still flagged as whatever it was): Bastien Muraccioli's mc_rtc fix sets both.
-struct TorqueFunctionJacobianAccess : public mc_tvm::TorqueFunction
-{
-  static tvm::internal::MatrixWithProperties & ddqBlock(mc_tvm::TorqueFunction & f, const tvm::VariablePtr & ddq)
-  {
-    auto & map = f.*(&TorqueFunctionJacobianAccess::jacobian_);
-    return map[ddq.get()];
-  }
-};
-
-// Returns the largest magnitude found in the block (NaN if any), for the log
-double zeroTorqueTaskAccelerationJacobian(mc_tasks::TorqueTask & task, mc_rbdyn::Robot & robot)
-{
-  auto & impl = task.*get(TorqueTaskImpl{});
-  auto & generic = *static_cast<mc_tasks::TrajectoryTaskGeneric *>(impl.get());
-  auto & f = *static_cast<mc_tvm::TorqueFunction *>(TrajectoryTaskErrorAccess::error(generic).get());
-  const auto ddq = tvm::dot(robot.tvmRobot().q(), 2);
-  auto & J = TorqueFunctionJacobianAccess::ddqBlock(f, ddq);
-  const double found = J.hasNaN() ? std::numeric_limits<double>::quiet_NaN() : J.cwiseAbs().maxCoeff();
-  J.setZero();
-  J.properties(tvm::internal::MatrixProperties::ZERO);
-  return found;
-}
-
-// mc_tvm::WrenchFunction declares the joint acceleration as a variable but never writes its Jacobian
-// block, and TVM only resizes it on addVariable: the QP multiplies the acceleration by uninitialised
-// memory. Whatever the heap left there decides whether the wrench task's first solve succeeds (QLD
-// fail code 1 at entry of a wrench state, seemingly at random, more often with more allocations
-// around). The function does not depend on the acceleration, so that block must be zero.
-struct WrenchFunctionJacobianAccess : public mc_tvm::WrenchFunction
-{
-  static tvm::internal::MatrixWithProperties & ddqBlock(mc_tvm::WrenchFunction & f, const tvm::VariablePtr & ddq)
-  {
-    auto & map = f.*(&WrenchFunctionJacobianAccess::jacobian_);
-    return map[ddq.get()];
-  }
-};
-
-struct ZeroedAccelerationWrenchTask : public mc_tasks::WrenchTask
-{
-  using mc_tasks::WrenchTask::WrenchTask;
-
-  // Returns the largest magnitude found there (NaN if any), for the log
-  double zeroAccelerationJacobian(mc_rbdyn::Robot & robot)
-  {
-    auto & f = *static_cast<mc_tvm::WrenchFunction *>(errorT.get());
-    const auto ddq = tvm::dot(robot.tvmRobot().q(), 2);
-    // Values and TVM properties both (see TorqueFunctionJacobianAccess): values alone still failed at entry
-    auto & J = WrenchFunctionJacobianAccess::ddqBlock(f, ddq);
-    const double found = J.hasNaN() ? std::numeric_limits<double>::quiet_NaN() : J.cwiseAbs().maxCoeff();
-    J.setZero();
-    J.properties(tvm::internal::MatrixProperties::ZERO);
-    return found;
-  }
-};
-
-} // namespace
 
 RLKinovaBallBalancingMcController::RLKinovaBallBalancingMcController(mc_rbdyn::RobotModulePtr rm,
                                                                      double dt,
@@ -340,24 +251,8 @@ void RLKinovaBallBalancingMcController::initializeRobot()
   torqueJointTask = std::make_shared<mc_tasks::TorqueJointTask>(solver(), robot().robotIndex(), 100.0, 1);
   torqueJointTask->setStiffness(kp_);
   torqueJointTask->setDamping(kd_);
-  if(config_("zero_torque_task_ddq_jacobian", true)) // false only to reproduce pre-2026-12-07 behaviour
-  {
-    const double garbage = zeroTorqueTaskAccelerationJacobian(*torqueJointTask, robot());
-    mc_rtc::log::info("[RLKinovaBallBalancingMcController] Zeroed the torque task's acceleration Jacobian (held max "
-                      "|value| {})",
-                      garbage);
-  }
 
-  auto zeroedWrenchTask =
-      std::make_shared<ZeroedAccelerationWrenchTask>(controlFrameName, robots(), robot().robotIndex(), 500.0);
-  const double garbage = zeroedWrenchTask->zeroAccelerationJacobian(robot());
-  if(garbage != 0.0)
-  {
-    mc_rtc::log::warning("[RLKinovaBallBalancingMcController] Zeroed the wrench task's acceleration Jacobian, which "
-                         "held uninitialised memory (max |value| {})",
-                         garbage);
-  }
-  wrenchTask = zeroedWrenchTask;
+  wrenchTask = std::make_shared<mc_tasks::WrenchTask>(controlFrameName, robots(), robot().robotIndex(), 500.0);
   wrenchTask_target = sva::ForceVecd::Zero();
   config_("wrench_task_impl", wrenchTaskImpl);
   {
@@ -365,13 +260,13 @@ void RLKinovaBallBalancingMcController::initializeRobot()
     // Built only when selected: constructing a TVM function registers it on the robot's update graph
     if(wrenchTaskImpl == "dynamic")
     {
-      bWrenchTask = std::make_shared<bmc_tasks::WrenchTask>(frame, 500.0);
-      bWrenchTask->name("bastien_wrench");
+      bWrenchTask = std::make_shared<mc_tasks::WrenchTask>(frame, 500.0);
+      bWrenchTask->name("torque_target_wrench");
     }
     if(wrenchTaskImpl == "static")
     {
-      bStaticWrenchTask = std::make_shared<bmc_tasks::StaticWrenchTask>(frame, 500.0);
-      bStaticWrenchTask->name("bastien_static_wrench");
+      bStaticWrenchTask = std::make_shared<mc_tasks::StaticWrenchTask>(frame, 500.0);
+      bStaticWrenchTask->name("static_wrench");
     }
   }
   if(wrenchTaskImpl != "legacy" && wrenchTaskImpl != "dynamic" && wrenchTaskImpl != "static")

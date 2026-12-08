@@ -6,8 +6,7 @@
 
 #include <mc_tasks/CompliantPostureTask.h>
 #include <mc_tasks/WrenchTask.h>
-#include "bastien/StaticWrenchTask.h"
-#include "bastien/WrenchTask.h"
+#include <mc_tasks/StaticWrenchTask.h>
 
 #include "api.h"
 
@@ -71,14 +70,15 @@ struct RLKinovaBallBalancingMcController_DLLAPI RLKinovaBallBalancingMcControlle
   std::shared_ptr<mc_tasks::WrenchTask> wrenchTask;
   sva::ForceVecd wrenchTask_target;
   // Which task carries the policy's wrench in the wrench states (config wrench_task_impl, 2026-12-07):
-  //   legacy  - mc_rtc's mc_tasks::WrenchTask with wrenchTask_target (dynamic Jacobian, frame Jacobian at
-  //             frame.position(), undamped Lambda)
-  //   dynamic - Bastien's WrenchTask (world-oriented Jacobian at the frame origin, damped Lambda), fed the
-  //             policy torque through targetTorque (wrench = Jbar^T tau at every QP update)
-  //   static  - Bastien's StaticWrenchTask (classic Jacobian, wrench = J^{+T} tau), fed the same torque
+  // All three use mc_rtc's own tasks (bastien-muraccioli/mc_rtc master):
+  //   legacy  - mc_tasks::WrenchTask fed wrenchTask_target, a wrench computed from the policy torque before
+  //             the solve (dynamicJacobianTranspose, or the damped form with wrench_lambda_damping)
+  //   dynamic - mc_tasks::WrenchTask fed the policy torque through targetTorque (wrench = Jbar^T tau at
+  //             every QP update, no one-step delay)
+  //   static  - mc_tasks::StaticWrenchTask (classic Jacobian, wrench = J^{+T} tau), fed the same torque
   std::string wrenchTaskImpl = "legacy";
-  std::shared_ptr<bmc_tasks::WrenchTask> bWrenchTask;
-  std::shared_ptr<bmc_tasks::StaticWrenchTask> bStaticWrenchTask;
+  std::shared_ptr<mc_tasks::WrenchTask> bWrenchTask;
+  std::shared_ptr<mc_tasks::StaticWrenchTask> bStaticWrenchTask;
   Eigen::VectorXd wrenchTauD_; // policy torque the wrench is built from (set by wrenchTaskUpdate)
   mc_tasks::MetaTaskPtr activeWrenchTask() const
   {

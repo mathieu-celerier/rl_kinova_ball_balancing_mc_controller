@@ -14,10 +14,6 @@ set(controller_SRC
   RLKinovaBallBalancingMcController.cpp
   RLPolicyInterface.cpp
   utils.cpp
-  bastien/WrenchFunction.cpp
-  bastien/StaticWrenchFunction.cpp
-  bastien/WrenchTask.cpp
-  bastien/StaticWrenchTask.cpp
 )
 
 set(controller_HDR 

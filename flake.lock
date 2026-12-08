@@ -1139,6 +1139,23 @@
         "type": "github"
       }
     },
+    "mc-kortex-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792388529,
+        "narHash": "sha256-JpW1Q/DWdGvQunFwZvKhQI2xqCSK4Lc8pscstaa4AkM=",
+        "owner": "mathieu-celerier",
+        "repo": "mc_kortex",
+        "rev": "73d7965e291a440e4ccf0e77914a924911079669",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mathieu-celerier",
+        "ref": "main",
+        "repo": "mc_kortex",
+        "type": "github"
+      }
+    },
     "mc-rtc-kinova-base": {
       "inputs": {
         "mc-rtc-nix": "mc-rtc-nix_2"
@@ -1309,6 +1326,7 @@
           "flake-parts"
         ],
         "mc-external-forces-observer-src": "mc-external-forces-observer-src",
+        "mc-kortex-src": "mc-kortex-src",
         "mc-rtc-kinova-base": "mc-rtc-kinova-base",
         "mc-rtc-nix": "mc-rtc-nix_3",
         "mc-rtc-src": "mc-rtc-src",
@@ -1322,11 +1340,11 @@
         "tvm-src": "tvm-src"
       },
       "locked": {
-        "lastModified": 1787065403,
-        "narHash": "sha256-3Uv7IxMfA5vXU1ETrm6MKMN5uYkU88ISXvv+qa/pJ08=",
+        "lastModified": 1796747975,
+        "narHash": "sha256-OWCHd0PhonVeDS7VJxf7pgWURZl/CLxa4lbyCAve4tY=",
         "ref": "refs/heads/master",
-        "rev": "34e07ef87b67abc501957ddce5a6a84389db2515",
-        "revCount": 5,
+        "rev": "eb8b1f83c9f3c20f504133ab6b3f525e4e6be8c8",
+        "revCount": 7,
         "type": "git",
         "url": "file:///home/mathieu/devel/mc-rtc-nix/mc-rtc-safe-rl-qp"
       },
@@ -1338,11 +1356,11 @@
     "mc-rtc-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1786326863,
-        "narHash": "sha256-dDCsO0l7yWtKp58lDH9vyByHRukdur89N6/UPSEKKsY=",
+        "lastModified": 1796627476,
+        "narHash": "sha256-4O3R+eqlUr8hRq47VuU0b7w1UjxUvNCjsJV4eR+XAuA=",
         "ref": "master",
-        "rev": "444a96820e12ff46f035f8a049702adca73dcb1c",
-        "revCount": 5303,
+        "rev": "4cb6775e146b04a8ee3eab5510ba456416be0bb7",
+        "revCount": 5419,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/bastien-muraccioli/mc_rtc"
@@ -2160,20 +2178,20 @@
     "tasks-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1782289877,
-        "narHash": "sha256-EHNoRXrC2pIER3xDDEll1pSSjarjWvOcYeP7E3Z6eTI=",
+        "lastModified": 1796680196,
+        "narHash": "sha256-sEDN+QoHQnvX42vVl9EcdmneV3l+JtH7v8IoY0vBIBM=",
         "ref": "master",
-        "rev": "827e136322da3e2f1d9c28141b00fe43a9f35a4a",
-        "revCount": 669,
+        "rev": "0ec4aec23cfb7089d01badc0ad48585d63e3b64d",
+        "revCount": 713,
         "submodules": true,
         "type": "git",
-        "url": "https://github.com/bastien-muraccioli/Tasks"
+        "url": "https://github.com/jrl-umi3218/Tasks"
       },
       "original": {
         "ref": "master",
         "submodules": true,
         "type": "git",
-        "url": "https://github.com/bastien-muraccioli/Tasks"
+        "url": "https://github.com/jrl-umi3218/Tasks"
       }
     },
     "treefmt-nix": {
@@ -2254,11 +2272,11 @@
     "tvm-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1783583437,
-        "narHash": "sha256-wAL3wz/s3NoL1CDDDRhEz6JCZH7ygKIZGkcydRyS+eU=",
+        "lastModified": 1796627586,
+        "narHash": "sha256-Vdb7avmhDhDF5MyPY/iv517Bd/sEnfrvixlgv3QiotM=",
         "ref": "master",
-        "rev": "62aacd80d49a11e2d56dd3a7dcf712340f7f6b68",
-        "revCount": 1031,
+        "rev": "1cddcac49d62d915397fb8c1919ccb6068999db9",
+        "revCount": 1065,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/bastien-muraccioli/tvm"
