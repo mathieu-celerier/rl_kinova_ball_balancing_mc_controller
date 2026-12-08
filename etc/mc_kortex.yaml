@@ -1,0 +1,42 @@
+# mc_kortex settings for the real arm, appended to MC_RTC_CONTROLLER_CONFIG by the nix shells
+# (flake.nix, extraConfigFiles). The generated mc_rtc.yaml sets `LoadUserConfiguration: false`,
+# so ~/.config/mc_rtc/mc_rtc.yaml is not read. Values are the Gen3 with brakes' ones, as in
+# collaborative_peg_in_hole_controller's etc/mc_kortex.yaml.
+Kortex:
+  # The policy's q0 (policies[0].q0 in the controller config). Left off: mc_kortex's
+  # moveToInitPosition() validates the waypoint but never executes it (no ExecuteWaypointTrajectory
+  # call since 4008a66), so it only waits out its 100 s timeout. Jog the arm near q0 before
+  # starting instead: the Initial state's torque task pulls it to q0 from wherever it stands.
+  init_posture:
+    on_startup: false
+    posture: [0.0, 0.2618, 3.14, -2.269, 0.0, 0.9599, 1.57]
+
+  # bypass needs routes to the actuators (10.10.0.10-17 via the base), see the mc_kortex README
+  low_level_type: bypass
+  # How long into a tick its feedback is awaited (us). 900 rather than the 750 used elsewhere:
+  # on this arm the actuator round trip is 710-770 us (950 at p95 on J7), so at 750 the first
+  # real run (2026-10-23) used the previous tick's feedback on 96 % of ticks.
+  feedback_wait_us: 900
+
+  # feedforward (2026-12-06): the commanded torque goes out as motor current (tau / (100 kt)), with
+  # no friction compensation, integral term or transfer function. Policies trained with the
+  # feedforward_drive preset (ping_pong_kinova) expect this. Policies trained with real_drive alone
+  # (up to compliant_yaw_ball 11187) expect `mode: custom` with the values below.
+  torque_control:
+    mode: feedforward
+    lambda: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    friction_compensation:
+      velocity_threshold: 0.05 # rad/s
+      acceleration_threshold: 5.0 # rad/s^2
+      stiction: [3.5, 3.5, 3.5, 3.5, 1.2, 1.2, 1.2]
+      coulomb: [3.5, 3.5, 3.5, 3.5, 1.2, 1.2, 1.2]
+      viscous: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
+    integral_term:
+      theta: 2
+      gain: 10
+
+  # Keyed on the mc_kinova variant string: KinovaBotaPlate is the racquet
+  kinova_bota_plate:
+    ip: 192.168.1.10
+    username: admin
+    password: admin
